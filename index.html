@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alteração de prazo: peças fora do SLA</title>
-<meta name="claude:search" content="Painel de peças CARDS B2C fora do SLA, com tabela por faixa de alterações de prazo, tabela por data de vencimento e gráfico de dispersão entre volume e dias de acréscimo.">
+<meta name="claude:search" content="Painel de peças CARDS B2C fora do SLA, com login por usuário validado no Power Automate, tabela por faixa de alterações de prazo, tabela por data de vencimento e gráfico de dispersão entre volume e dias de acréscimo.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mute:#586775;--line:#d5dce3;--red:#c8372d;--blue:#3d6a8f;--amber:#c98a12;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a22;--card:#1b2530;--ink:#e8edf2;--mute:#9aa9b7;--line:#31404f;--red:#ff7065;--blue:#74a9d4;--amber:#e8ac3c;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121a22;--card:#1b2530;--ink:#e8edf2;--mute:#9aa9b7;--line:#31404f;--red:#ff7065;--blue:#74a9d4;--amber:#e8ac3c;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
 main{max-width:1040px;margin:auto;padding:24px 16px}
 h1,h2,.k b{font-family:'Barlow Condensed',Barlow,sans-serif}
@@ -27,28 +28,215 @@ th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:60
 svg{display:block;width:100%;min-width:700px}svg text{fill:var(--mute);font-size:12px}
 circle{cursor:pointer;fill-opacity:.8}circle:focus{stroke:var(--ink);stroke-width:3;outline:0}
 #info{min-height:24px;color:var(--ink);font-weight:600}
+
+/* ---------- topo do painel ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;min-height:34px}
+.topbar span{color:var(--mute);font-size:13px;font-weight:600}
+.ghost{background:none;border:1px solid var(--line);color:var(--mute);border-radius:5px;padding:7px 14px;font:600 13px Barlow,sans-serif;cursor:pointer}
+.ghost:hover{color:var(--ink);border-color:var(--mute)}
+.ghost:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* ---------- tela de login ---------- */
+.login-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);overflow:auto}
+.login-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:8px;padding:28px 26px 22px;width:100%;max-width:380px;box-shadow:0 12px 34px rgba(0,0,0,.10)}
+.login-card h1{font-size:27px;line-height:1.1}
+.login-card p{font-size:13.5px}
+.login-card label{display:block;margin:16px 0 5px;font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.login-card input{width:100%;padding:11px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px}
+.login-card input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.login-card button{width:100%;margin-top:22px;padding:13px;font:700 17px 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:var(--red);border:0;border-radius:5px;cursor:pointer}
+.login-card button:hover:not(:disabled){filter:brightness(.93)}
+.login-card button:disabled{opacity:.62;cursor:progress}
+#loginMsg{min-height:22px;margin-top:12px;font-size:13px;font-weight:600;color:var(--red)}
+.login-card footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
 </style>
 </head>
 <body>
-<main>
-<h1>Alteração de prazo: peças fora do SLA</h1>
-<p>CARDS B2C, SLA_OTD = FORA. Dados consultados em 10/12/2026.</p>
-<div class="k" id="kpi"></div>
 
-<h2>Onde agir: volume x dias de acréscimo</h2>
-<p>Cada ponto é uma data de vencimento. Linhas tracejadas marcam as médias. Vermelho é 09/12, amarelo é fim de semana ou feriado. Toque em um ponto para ver os números.</p>
-<div class="box"><svg id="g" viewBox="0 0 900 460" role="group" aria-label="Dispersão de volume por tempo médio de acréscimo"></svg></div>
-<p id="info" aria-live="polite"></p>
+<!-- ================= TELA DE LOGIN ================= -->
+<div class="login-wrap" id="telaLogin">
+  <form class="login-card" id="formLogin" novalidate>
+    <h1>Alteração de prazo</h1>
+    <p>Peças CARDS B2C fora do SLA — acesso restrito.</p>
 
-<h2>Por faixa, vencimento em 09/12</h2>
-<div class="box"><table id="f"></table></div>
+    <label for="inUsuario">Usuário da empresa</label>
+    <input id="inUsuario" name="usuario" type="text" autocomplete="username"
+           autocapitalize="none" spellcheck="false" placeholder="ex.: joao.silva@totalexpress.com.br" required>
 
-<h2>Por data de vencimento</h2>
-<p>Quantidade de peças em cada faixa de datas de previsão distintas.</p>
-<div class="box dia"><table id="d"></table></div>
-<p>Dias de acréscimo é a maior data de previsão menos a menor. Antecipações de prazo também entram nessa diferença.</p>
+    <button type="submit" id="btnEntrar">Entrar</button>
+    <p id="loginMsg" role="alert" aria-live="assertive"></p>
+
+    <footer>Validação do usuário via Microsoft Power Automate.</footer>
+  </form>
+</div>
+
+<!-- ================= PAINEL ================= -->
+<main id="app" hidden>
+  <div class="topbar">
+    <span id="quem"></span>
+    <button type="button" class="ghost" id="btnSair">Sair</button>
+  </div>
+
+  <h1>Alteração de prazo: peças fora do SLA</h1>
+  <p>CARDS B2C, SLA_OTD = FORA. Dados consultados em 10/12/2026.</p>
+  <div class="k" id="kpi"></div>
+
+  <h2>Onde agir: volume x dias de acréscimo</h2>
+  <p>Cada ponto é uma data de vencimento. Linhas tracejadas marcam as médias. Vermelho é 09/12, amarelo é fim de semana ou feriado. Toque em um ponto para ver os números.</p>
+  <div class="box"><svg id="g" viewBox="0 0 900 460" role="group" aria-label="Dispersão de volume por tempo médio de acréscimo"></svg></div>
+  <p id="info" aria-live="polite"></p>
+
+  <h2>Por faixa, vencimento em 09/12</h2>
+  <div class="box"><table id="f"></table></div>
+
+  <h2>Por data de vencimento</h2>
+  <p>Quantidade de peças em cada faixa de datas de previsão distintas.</p>
+  <div class="box dia"><table id="d"></table></div>
+  <p>Dias de acréscimo é a maior data de previsão menos a menor. Antecipações de prazo também entram nessa diferença.</p>
 </main>
+
 <script>
+(function(){
+'use strict';
+
+/* ============================================================
+   1) CONFIGURAÇÃO DO POWER AUTOMATE
+   ============================================================ */
+const AUTH = {
+  url: 'https://defaultb61d49822acd47e681e86b2c66e20b.13.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/2d87c0b7c1cc40be9e6ddd5a18960536/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=gnFqRZ603hMnG239Rp4fTzsge-xW01bEUs-wj16Dvps',
+  timeoutMs: 15000,
+  sessaoMin: 30,
+  chave: 'sla_otd_auth'
+};
+
+const el = id => document.getElementById(id);
+
+/* ============================================================
+   2) SESSÃO
+   ============================================================ */
+function salvarSessao(nome){
+  sessionStorage.setItem(AUTH.chave, JSON.stringify({
+    nome: nome,
+    exp: Date.now() + AUTH.sessaoMin * 60000
+  }));
+}
+function sessaoAtiva(){
+  try{
+    const s = JSON.parse(sessionStorage.getItem(AUTH.chave) || 'null');
+    if(s && s.exp > Date.now()) return s;
+  }catch(e){}
+  sessionStorage.removeItem(AUTH.chave);
+  return null;
+}
+
+/* ============================================================
+   3) AUTENTICAÇÃO NO POWER AUTOMATE
+   ============================================================ */
+async function autenticar(usuario){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), AUTH.timeoutMs);
+
+  let resp, texto;
+  try{
+    resp = await fetch(AUTH.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: usuario }),
+      signal: ctrl.signal
+    });
+    texto = await resp.text(); 
+  }catch(err){
+    clearTimeout(timer);
+    console.error('Erro detalhado:', err);
+    throw new Error('Falha de comunicação com o Power Automate. Verifique a conexão.');
+  }finally{
+    clearTimeout(timer);
+  }
+
+  console.log('[PowerAutomate] Status:', resp.status);
+  console.log('[PowerAutomate] Corpo:', texto);
+
+  if(resp.status === 202){
+    throw new Error('O fluxo respondeu 202 (Sem ação Resposta). Adicione uma ação "Resposta" no fim do fluxo e fora de loops.');
+  }
+  
+  if(!resp.ok){
+    throw new Error('O fluxo retornou erro HTTP ' + resp.status + '.');
+  }
+
+  let dados = {};
+  try{ 
+    dados = texto ? JSON.parse(texto) : {}; 
+  }catch(e){ 
+    throw new Error('O fluxo não retornou um JSON válido. Retornou: ' + texto.substring(0, 50));
+  }
+
+  if(dados.ok === true || dados.autorizado === true){
+    return dados;
+  } else {
+    throw new Error(dados.mensagem || 'Usuário não encontrado ou inativo no fluxo.');
+  }
+}
+
+/* ============================================================
+   4) FLUXO DE TELA (LOGIN E PAINEL)
+   ============================================================ */
+let painelMontado = false;
+
+function abrirPainel(nome){
+  el('telaLogin').hidden = true;
+  el('app').hidden = false;
+  el('quem').textContent = nome ? 'Conectado como ' + nome : '';
+  if(!painelMontado){ montarPainel(); painelMontado = true; }
+}
+
+function voltarAoLogin(){
+  sessionStorage.removeItem(AUTH.chave);
+  el('app').hidden = true;
+  el('telaLogin').hidden = false;
+  el('loginMsg').textContent = '';
+  el('inUsuario').value = '';
+  el('inUsuario').focus();
+}
+
+el('formLogin').addEventListener('submit', async function(ev){
+  ev.preventDefault();
+  const usuario = el('inUsuario').value.trim();
+  const msg     = el('loginMsg');
+  const btn     = el('btnEntrar');
+
+  msg.textContent = '';
+  
+  // Validação exigindo o domínio da empresa
+  if(!usuario || !usuario.toLowerCase().endsWith('@totalexpress.com.br')){
+    msg.textContent = 'Use seu e-mail corporativo @totalexpress.com.br';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Validando...';
+
+  try{
+    const dados = await autenticar(usuario);
+    const nome = dados.nome || dados.displayName || usuario;
+    salvarSessao(nome);
+    abrirPainel(nome);
+  }catch(err){
+    console.error('[Login bloqueado]', err);
+    msg.textContent = err.message;
+    el('inUsuario').focus();
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Entrar';
+  }
+});
+
+el('btnSair').addEventListener('click', voltarAoLogin);
+
+/* ============================================================
+   5) RENDERIZAÇÃO DO PAINEL (Só executa após o login)
+   ============================================================ */
+function montarPainel(){
 const D=`10/11 2740 105 14 24 15 30 152 3.42
 11/11 2922 64 61 18 14 85 250 4.94
 12/11 3369 37 70 41 18 8 34 2.16
@@ -96,6 +284,16 @@ const show=e=>{const i=e.target.dataset.i;if(i!=null){const r=D[i];$('info').tex
 const fa=[0,7.88,13.16,19.85,24.8,29.4,39.95],mx=Math.max(...y9.v);
 $('f').innerHTML='<tr><th>Faixa</th><th>Peças</th><th>%</th><th>Tempo médio de acréscimo<br>de prazo OTD (dias)</th></tr>'+F.map((n,i)=>`<tr><td>${n}</td><td><span class="bar" style="width:${y9.v[i]/mx*120}px"></span>${N(y9.v[i])}</td><td>${A(y9.v[i]/y9.t*100)}%</td><td>${A(fa[i])}</td></tr>`).join('')+`<tfoot><tr><td>Total</td><td>${N(y9.t)}</td><td>100%</td><td>${A(y9.a)}</td></tr></tfoot>`;
 $('d').innerHTML='<tr><th>Vencimento</th>'+F.map(n=>`<th>${n}</th>`).join('')+'<th>Total</th><th>Tempo médio de acréscimo<br>de prazo OTD (dias)</th></tr>'+[...D].reverse().map(r=>`<tr><td>${r.d}</td>${r.v.map(v=>`<td>${N(v)}</td>`).join('')}<td><b>${N(r.t)}</b></td><td style="background:color-mix(in srgb,var(--red) ${Math.round(r.a/48.15*45)}%,transparent)">${A(r.a)}</td></tr>`).join('');
+}
+
+/* ============================================================
+   6) BOOT
+   ============================================================ */
+const sess = sessaoAtiva();
+if(sess) abrirPainel(sess.nome);
+else el('inUsuario').focus();
+
+})();
 </script>
 </body>
 </html>
